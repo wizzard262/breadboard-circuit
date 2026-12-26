@@ -33,8 +33,8 @@ How far each form in Play Console has got (2026-12-26):
 | Store listing words and pictures | this file | Draft; the AI label question is still to answer |
 | Category | Game, Puzzle | Saved |
 | Contact details | westkirbysealake@gmail.com, https://www.harriercarrier.com | Saved |
-| Content rating | Game; no violence, sex, bad language, drugs, gambling, chat, sharing or purchases | To do: its first page (contact email, Game, IARC terms) and the questions |
-| Target age | 13 and over (younger boxes are greyed out until the content rating is done) | Saved |
+| Content rating | Game; no violence, sex, bad language, drugs, gambling, chat, sharing or purchases | Saved: rated for everyone (PEGI 3, ESRB Everyone) |
+| Target age | 13 and over (younger boxes were greyed out before the content rating was done) | Saved |
 | Data safety | No data collected, no data shared | Saved |
 
 Google also wants the privacy policy linked inside the app. It isn't yet; that needs a new build.
