@@ -225,6 +225,9 @@
         lit: result.lit.includes(part.id),
         burnt: result.burnt.includes(part.id)
       };
+      // An invisible wide band underneath, so a thin wire is easy to tap
+      const reach = part.type === "wire" ? wirePath(shape.length) : "M0 0 H" + shape.length;
+      add(shape.group, "path", { d: reach, class: "touch-band" });
       DRAWERS[part.type](shape, part, look);
       // The plugged-in ends
       add(shape.group, "circle", { cx: 0, cy: 0, r: 5, class: "plug" });
@@ -245,6 +248,18 @@
     }
   }
 
+  // A ring round the hole the finger is choosing
+  function drawAim(layer, hole) {
+    const at = Board.positionOf(hole);
+    add(layer, "circle", { cx: at.x, cy: at.y, r: 13, class: "aim" });
+  }
+
+  // Point the magnifier at a place on the board
+  function aimLoupe(loupe, point) {
+    const across = Board.PITCH * 3;
+    loupe.setAttribute("viewBox", [point.x - across / 2, point.y - across / 2, across, across].join(" "));
+  }
+
   // A small picture of a part, for its tray button
   function drawIcon(svg, item) {
     svg.setAttribute("viewBox", "-8 -22 104 44");
@@ -256,5 +271,5 @@
     group.querySelectorAll(".tag").forEach((tag) => tag.remove());
   }
 
-  root.Draw = { drawBoard, highlightStrip, drawParts, drawPreview, drawIcon };
+  root.Draw = { drawBoard, highlightStrip, drawParts, drawPreview, drawAim, aimLoupe, drawIcon };
 })(window);

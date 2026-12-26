@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION = 1;
+  const VERSION = 2;
   const SAVE_KEY = "breadboardCircuit.solved";
   const NAMES = { wire: "Wire", led: "LED", resistor: "Resistor", switch: "Switch", battery: "Battery" };
   const byId = (id) => document.getElementById(id);
@@ -10,6 +10,7 @@
   const svg = byId("board");
   const partsLayer = byId("parts");
   const previewLayer = byId("preview");
+  const loupe = byId("loupe");
 
   let levelIndex = 0;
   let state = null;
@@ -19,6 +20,10 @@
   let selectedId = null;
   // Where the press began, to tell a drag from a tap
   let pressedHole = null;
+  // A finger is on the board, choosing a hole
+  let isAiming = false;
+  // The win card was put away, to go on playing with a solved circuit
+  let winClosed = false;
   let solvedLevels = loadSolved();
 
   // ---- Saving which levels are solved ----
@@ -52,13 +57,23 @@
     state = Game.newGame(LEVELS[index]);
     dropEverything();
     // Fill in the words for this level
-    byId("levelName").textContent = (index + 1) + ". " + state.level.name;
+    const title = (index + 1) + ". " + state.level.name;
+    byId("levelName").textContent = title;
+    byId("helpName").textContent = title;
+    byId("helpTask").textContent = state.level.task;
     byId("idea").textContent = state.level.idea;
     byId("task").textContent = state.level.task;
     byId("hintText").textContent = state.level.hint;
     byId("hint").open = false;
     byId("why").textContent = state.level.why;
+    winClosed = false;
+    showHelp(true);
     render();
+  }
+
+  // The idea card: only a phone treats it as a card; bigger screens always show it
+  function showHelp(isOpen) {
+    byId("help").classList.toggle("open", isOpen);
   }
 
   // Put down whatever is in hand or picked out
@@ -181,7 +196,11 @@
   }
 
   function renderWin(isSolved) {
-    byId("win").hidden = !isSolved;
+    // Breaking the circuit brings the card back for the next time it works
+    if (!isSolved) {
+      winClosed = false;
+    }
+    byId("win").hidden = !isSolved || winClosed;
     const isLast = levelIndex === LEVELS.length - 1;
     byId("next").hidden = isLast;
     const allDone = solvedLevels.length === LEVELS.length;
@@ -272,6 +291,13 @@
       usePart(partElement.dataset.part);
       return;
     }
+    // A finger hides the hole under it, so it chooses first and lets go to plug in
+    if (event.pointerType === "touch") {
+      isAiming = true;
+      svg.setPointerCapture(event.pointerId);
+      aim(event);
+      return;
+    }
     const hole = holeNear(pointOf(event));
     if (!hole) {
       dropEverything();
@@ -285,6 +311,14 @@
   });
 
   svg.addEventListener("pointermove", (event) => {
+    if (isAiming) {
+      aim(event);
+      return;
+    }
+    // A finger that isn't choosing a hole shows nothing
+    if (event.pointerType === "touch") {
+      return;
+    }
     const point = pointOf(event);
     Draw.highlightStrip(svg, holeNear(point));
     if (firstHole) {
@@ -307,6 +341,67 @@
 
   svg.addEventListener("pointerleave", () => Draw.highlightStrip(svg, null));
 
+  // ---- Choosing a hole with a finger ----
+
+  // Show the hole under the finger, big, in a magnifier above it
+  function aim(event) {
+    const point = pointOf(event);
+    const hole = holeNear(point);
+    Draw.highlightStrip(svg, hole);
+    Draw.drawPreview(previewLayer, firstHole, point);
+    if (hole) {
+      Draw.drawAim(previewLayer, hole);
+    }
+    Draw.aimLoupe(loupe, hole ? Board.positionOf(hole) : point);
+    placeLoupe(event);
+  }
+
+  // Above the finger; beside it when there's no room above
+  function placeLoupe(event) {
+    loupe.toggleAttribute("hidden", false);
+    const size = loupe.getBoundingClientRect().width;
+    const gap = 46;
+    const hasRoomAbove = event.clientY - gap - size > 0;
+    let left = event.clientX - size / 2;
+    let top = event.clientY - gap - size;
+    if (!hasRoomAbove) {
+      const goesLeft = event.clientX > window.innerWidth / 2;
+      left = goesLeft ? event.clientX - gap - size : event.clientX + gap;
+      top = 4;
+    }
+    // Keep it on the screen
+    const furthestRight = window.innerWidth - size - 4;
+    loupe.style.left = Math.max(4, Math.min(furthestRight, left)) + "px";
+    loupe.style.top = top + "px";
+  }
+
+  function stopAiming() {
+    isAiming = false;
+    loupe.toggleAttribute("hidden", true);
+    Draw.highlightStrip(svg, null);
+  }
+
+  svg.addEventListener("pointerup", (event) => {
+    if (!isAiming) {
+      return;
+    }
+    const hole = holeNear(pointOf(event));
+    stopAiming();
+    // Letting go off the board changes nothing
+    if (hole) {
+      useHole(hole);
+    } else {
+      render();
+    }
+  });
+
+  svg.addEventListener("pointercancel", () => {
+    if (isAiming) {
+      stopAiming();
+      render();
+    }
+  });
+
   // ---- Buttons and keys ----
 
   function removeSelected() {
@@ -318,6 +413,12 @@
   byId("remove").addEventListener("click", removeSelected);
   byId("turn").addEventListener("click", () => {
     Game.turnRound(state, selectedId);
+    render();
+  });
+  byId("openHelp").addEventListener("click", () => showHelp(true));
+  byId("closeHelp").addEventListener("click", () => showHelp(false));
+  byId("closeWin").addEventListener("click", () => {
+    winClosed = true;
     render();
   });
   byId("restart").addEventListener("click", () => openLevel(levelIndex));

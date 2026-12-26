@@ -47,6 +47,7 @@ async function buildLevel(page, index) {
 async function openGame(browser, width, height) {
   const context = await browser.newContext({ viewport: { width: width, height: height } });
   const page = await context.newPage();
+  page.setDefaultTimeout(5000);
   page.on("pageerror", (error) => check(false, "page error: " + error.message));
   page.on("console", (message) => { if (message.type() === "error") { check(false, message.text()); } });
   await page.goto(pageUrl);
@@ -85,23 +86,80 @@ async function checkDragging(browser) {
   check(await page.locator("[data-part]").count() === 0, "the wire is removed");
 }
 
-async function checkPhone(browser) {
-  const page = await openGame(browser, 390, 844);
-  await buildLevel(page, 9);
-  check(await page.locator("#win").isVisible(), "level 10 solved at phone size");
-  const isTooWide = await page.evaluate(() => {
-    const root = document.documentElement;
-    return root.scrollWidth > root.clientWidth;
-  });
-  check(!isTooWide, "no sideways scroll on a phone");
-  await page.screenshot({ path: shotPath("phone") });
+// Play the levels with a finger. Letting go of a hole plugs the leg in.
+async function checkPhone(browser, name, width, height, levels) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  page.on("pageerror", (error) => check(false, name + " page error: " + error.message));
+  await page.goto(pageUrl);
+  await page.screenshot({ path: shotPath(name + "-idea") });
+
+  for (const index of levels) {
+    await page.evaluate((i) => document.querySelectorAll("#levels button")[i].click(), index);
+    await page.locator("#closeHelp").tap();
+    // Nothing may be off the screen or need scrolling
+    const fit = await page.evaluate(() => {
+      const root = document.documentElement;
+      const tools = document.querySelector(".tools").getBoundingClientRect();
+      const pitch = document.querySelector("#board").getScreenCTM().a * 44;
+      return { fits: root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight && tools.bottom <= innerHeight, pitch: pitch };
+    });
+    check(fit.fits, name + " level " + (index + 1) + " fits on one screen (holes " + fit.pitch.toFixed(0) + "px apart)");
+    await page.screenshot({ path: shotPath(name + "-level-" + (index + 1) + "-start") });
+    for (const [type, from, to, value] of SOLUTIONS[index]) {
+      const trayIndex = LEVELS[index].tray.findIndex((item) => item.type === type && item.value === value);
+      await page.locator("#tray button").nth(trayIndex).tap();
+      await fingerOnHole(page, from);
+      await fingerOnHole(page, to);
+    }
+    for (const knob of await page.locator("[data-part] .knob").elementHandles()) {
+      const id = await knob.evaluate((element) => element.closest("[data-part]").dataset.part);
+      await page.locator('[data-part="' + id + '"] .knob').tap({ force: true });
+    }
+    check(await page.locator("#win").isVisible(), name + " level " + (index + 1) + " solved by finger");
+    await page.screenshot({ path: shotPath(name + "-level-" + (index + 1) + "-win") });
+  }
+
+  // Press one hole, slide to the next, and only the last one counts
+  await page.evaluate(() => document.querySelectorAll("#levels button")[0].click());
+  await page.locator("#closeHelp").tap();
+  const touch = await context.newCDPSession(page);
+  const send = (type, points) => touch.send("Input.dispatchTouchEvent", { type: type, touchPoints: points });
+  await send("touchStart", [await middleOf(page, "c4")]);
+  await send("touchMove", [await middleOf(page, "c6")]);
+  check(await page.locator("#loupe").isVisible(), name + " magnifier shows under a finger");
+  await page.screenshot({ path: shotPath(name + "-magnifier") });
+  await send("touchEnd", []);
+  check(await page.locator("#loupe").isHidden(), name + " magnifier goes when you let go");
+  await fingerOnHole(page, "c9");
+  check(await page.locator("[data-part]").count() === 1, name + " a wire goes in after sliding");
+  // A thin wire can be picked with a finger and taken out
+  const first = await middleOf(page, "c6");
+  const last = await middleOf(page, "c9");
+  await page.touchscreen.tap((first.x + last.x) / 2, first.y + 3);
+  await page.locator("#remove").tap();
+  check(await page.locator("[data-part]").count() === 0, name + " the wire comes out by finger");
+}
+
+async function middleOf(page, hole) {
+  const box = await page.locator('[data-hole="' + hole + '"]').boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function fingerOnHole(page, hole) {
+  const at = await middleOf(page, hole);
+  await page.touchscreen.tap(at.x, at.y);
 }
 
 (async () => {
   const browser = await chromium.launch({ headless: false, slowMo: 10 });
-  // Four windows at once, to finish sooner
+  // Six windows at once, to finish sooner
   await Promise.all([
-    playLevels(browser, 0, 4), playLevels(browser, 5, 9), checkDragging(browser), checkPhone(browser)
+    playLevels(browser, 0, 4), playLevels(browser, 5, 9), checkDragging(browser),
+    checkPhone(browser, "phone", 412, 860, [0, 3, 9]),
+    checkPhone(browser, "small-phone", 360, 600, [3, 9]),
+    checkPhone(browser, "sideways", 860, 390, [9])
   ]);
   console.log("FINISHED, failures: " + failures);
   await new Promise((resolve) => browser.on("disconnected", resolve));

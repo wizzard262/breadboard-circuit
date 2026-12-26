@@ -16,4 +16,7 @@
   - Only wires reach the rails; other parts reach 2 to 6 holes
   - A level is judged with every switch setting, and nothing may burn or short in any of them
   - Any circuit that meets the goals wins; all levels are open from the start
+- Phones (v2), in the same page, no separate repo: everything fits one screen, upright or sideways (the phone part of `css/style.css`); the idea and the win are cards; a finger chooses a hole under a magnifier and plugs in on letting go (`aim` in `js/main.js`). A mouse still taps or drags
+- Google Play app: `android/` (C# WebView over these same files, no permissions). Bump `ApplicationVersion` in its `.csproj`, then run `android\build-release.ps1`. Listing words and pictures: `store/`
+- All pictures (icons, Play, website banner): `node tools/make-pictures.js`
 - Repo `wizzard262/breadboard-circuit` (public); live on GitHub Pages from `main`

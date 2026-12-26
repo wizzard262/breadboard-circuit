@@ -5,6 +5,7 @@ A small browser game about electricity. Build ten circuits on a breadboard, one 
 **Play:** https://wizzard262.github.io/breadboard-circuit/
 
 - Five parts: wire, LED, resistor, switch, battery
+- Works on computers and phones
 - Pick a part, then tap two holes (or drag a wire from hole to hole)
 - The current is worked out for real, so any circuit that works counts, not just the expected one
 

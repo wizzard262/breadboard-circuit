@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+	<application android:label="Breadboard Circuit" android:icon="@drawable/icon">
+	</application>
+	<!-- no permissions: the whole game is in the app and never goes online -->
+</manifest>
