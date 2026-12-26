@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const VERSION = 2;
+  const VERSION = 3;
   const SAVE_KEY = "breadboardCircuit.solved";
   const NAMES = { wire: "Wire", led: "LED", resistor: "Resistor", switch: "Switch", battery: "Battery" };
   const byId = (id) => document.getElementById(id);

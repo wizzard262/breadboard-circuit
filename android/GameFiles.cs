@@ -1,3 +1,4 @@
+using Android.Content;
 using Android.Content.Res;
 using Android.Webkit;
 using System.Collections.Generic;
@@ -12,6 +13,9 @@ namespace BreadboardCircuit
     {
         // The address the game's files are served at; Android keeps this name for apps' own files
         public const string Origin = "https://appassets.androidplatform.net/";
+
+        // The one page outside the game that may be opened (the link is on the idea card in index.html)
+        const string PrivacyPolicy = "https://www.harriercarrier.com/breadboard-circuit-privacy.html";
 
         // What kind of file each ending is, so the page reads it properly
         static readonly Dictionary<string, string> Kinds = new Dictionary<string, string>
@@ -57,10 +61,33 @@ namespace BreadboardCircuit
             }
         }
 
-        // Never leave the game: any link elsewhere stays shut
+        // Never leave the game: the privacy policy opens in the phone's browser, and any other link stays shut
         public override bool ShouldOverrideUrlLoading(WebView view, IWebResourceRequest request)
         {
-            return !request.Url.ToString().StartsWith(Origin);
+            // The game's own pages load as normal
+            string address = request.Url.ToString();
+            if (address.StartsWith(Origin))
+                return false;
+
+            // The privacy policy, outside the app
+            if (address == PrivacyPolicy)
+                OpenInBrowser(view.Context, request.Url);
+
+            // True means the game's own view doesn't go there
+            return true;
+        }
+
+        // Hand a web address to the phone's browser
+        static void OpenInBrowser(Context context, Android.Net.Uri address)
+        {
+            try
+            {
+                context.StartActivity(new Intent(Intent.ActionView, address));
+            }
+            catch (ActivityNotFoundException)
+            {
+                // No browser on this phone: stay in the game
+            }
         }
 
         // The kind of file a path is, from its ending

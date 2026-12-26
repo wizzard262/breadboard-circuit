@@ -37,7 +37,7 @@ How far each form in Play Console has got (2026-12-26):
 | Target age | 13 and over (younger boxes were greyed out before the content rating was done) | Saved |
 | Data safety | No data collected, no data shared | Saved |
 
-Google also wants the privacy policy linked inside the app. It isn't yet; that needs a new build.
+Google also wants the privacy policy linked inside the app: it is on the idea card from app version 1.1 (code 2).
 
 ## Release notes
 

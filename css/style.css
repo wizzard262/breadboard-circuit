@@ -50,7 +50,7 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.45; cursor: default; }
-button:focus-visible, summary:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+button:focus-visible, summary:focus-visible, #privacy:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
 
 #levels { display: flex; flex-wrap: wrap; gap: 6px; }
 #levels button {
@@ -92,6 +92,7 @@ p { margin: 0 0 8px; }
 #goals .met::before { content: "✓"; color: #fff; background: var(--good); border-color: var(--good); font-size: 13px; line-height: 16px; text-align: center; }
 
 summary { cursor: pointer; color: var(--quiet); }
+#privacy { display: block; margin-bottom: 8px; color: var(--quiet); font-size: 14px; }
 #win { margin-top: 10px; padding: 12px; background: #dff2dc; border-radius: 8px; }
 #next { color: #fff; background: var(--good); border-color: var(--good); font-weight: bold; }
 
@@ -223,6 +224,8 @@ footer { padding: 0 16px 10px; text-align: right; color: #8fb3ac; font-size: 13p
   #hint summary { padding: 8px 0; }
   #closeHelp, #next { width: 100%; min-height: 48px; }
   #closeHelp { color: #fff; background: var(--good); border-color: var(--good); font-weight: bold; }
+  /* Tall enough for a finger */
+  #privacy { margin: 0; padding: 12px 0 0; text-align: center; }
   /* The board stays in view behind the win, lights and all */
   #win { bottom: 8px; box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5); }
   #closeWin { float: right; width: 44px; height: 44px; margin: -8px -8px 0 0; padding: 0; background: transparent; border: 0; }

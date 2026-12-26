@@ -94,6 +94,11 @@ async function checkPhone(browser, name, width, height, levels) {
   page.on("pageerror", (error) => check(false, name + " page error: " + error.message));
   await page.goto(pageUrl);
   await page.screenshot({ path: shotPath(name + "-idea") });
+  // The privacy policy can be reached on the idea card
+  const privacy = page.locator("#privacy");
+  await privacy.scrollIntoViewIfNeeded();
+  const privacyBox = await privacy.boundingBox();
+  check(privacyBox !== null && privacyBox.y >= 0 && privacyBox.y + privacyBox.height <= height, name + " privacy policy link can be reached");
 
   for (const index of levels) {
     await page.evaluate((i) => document.querySelectorAll("#levels button")[i].click(), index);

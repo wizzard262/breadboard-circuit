@@ -1,6 +1,8 @@
 // Rule tests: node tests/rules.test.js
 "use strict";
 const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
 const Board = require("../js/board.js");
 const LEVELS = require("../js/levels.js");
 const Game = require("../js/game.js");
@@ -149,6 +151,24 @@ test("glued parts can't be removed or turned; loose ones go back in the tray", (
 test("a battery with both legs in one strip is shorted", () => {
   const state = build(9, [["battery", "a3", "c3", 3]]);
   assert.match(Game.describe(state).text, /Short circuit/);
+});
+
+// Read one of the repo's own files
+const readFile = (name) => fs.readFileSync(path.join(__dirname, "..", name), "utf8");
+
+test("the page links to the privacy policy, and the app opens that same address", () => {
+  const link = readFile("index.html").match(/id="privacy" href="([^"]+)"/);
+  const allowed = readFile("android/GameFiles.cs").match(/PrivacyPolicy = "([^"]+)"/);
+  assert.ok(link, "no privacy link on the page");
+  assert.ok(allowed, "no privacy address in the app");
+  assert.strictEqual(link[1], allowed[1]);
+});
+
+test("every file link carries the game's version", () => {
+  const version = readFile("js/main.js").match(/VERSION = (\d+)/)[1];
+  const links = [...readFile("index.html").matchAll(/\?v=(\d+)"/g)];
+  assert.ok(links.length > 0);
+  links.forEach((link) => assert.strictEqual(link[1], version));
 });
 
 console.log("\n" + passed + " tests passed");
