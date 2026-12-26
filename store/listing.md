@@ -30,7 +30,7 @@ How far each form in Play Console has got (2026-12-26):
 | Government app | No | Saved |
 | Financial features | None | Saved |
 | Health | None | Saved |
-| Store listing words and pictures | this file | Draft; the AI label question is still to answer |
+| Store listing words and pictures | this file | Saved; pictures not labelled as AI (Steve, 2026-12-26: no AI image maker was used) |
 | Category | Game, Puzzle | Saved |
 | Contact details | westkirbysealake@gmail.com, https://www.harriercarrier.com | Saved |
 | Content rating | Game; no violence, sex, bad language, drugs, gambling, chat, sharing or purchases | Saved: rated for everyone (PEGI 3, ESRB Everyone) |
