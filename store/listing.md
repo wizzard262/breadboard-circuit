@@ -17,6 +17,28 @@ Internal testing first (Steve, 2026-12-26). That needs only the app and the uplo
 
 Remake the pictures with `node tools/make-pictures.js`.
 
+## App content answers
+
+How far each form in Play Console has got (2026-12-26):
+
+| Form | Answer | State |
+|---|---|---|
+| Privacy policy | the address above | Saved |
+| Ads | No | Saved |
+| Sign in needed | No | Saved |
+| Advertising ID | No | Saved |
+| Government app | No | Saved |
+| Financial features | None | Saved |
+| Health | None | Saved |
+| Store listing words and pictures | this file | Draft; the AI label question is still to answer |
+| Category | Game, Puzzle | To do |
+| Contact details | the same as our other games | To do |
+| Content rating | Game; no violence, sex, bad language, drugs, gambling, chat, sharing or purchases | Started, not finished |
+| Target age | 13 and over (younger boxes are greyed out) | To do |
+| Data safety | No data collected, no data shared | To do, after target age |
+
+Google also wants the privacy policy linked inside the app. It isn't yet; that needs a new build.
+
 ## Release notes
 
 ```
