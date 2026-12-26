@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breadboard Circuit</title>
+  <meta name="description" content="Ten small circuits to build on a breadboard, with five parts and one physics idea each.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23123c37'/><circle cx='16' cy='16' r='9' fill='%23ff3b2f'/></svg>">
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <header>
+    <h1>Breadboard Circuit</h1>
+    <nav id="levels" aria-label="Levels"></nav>
+  </header>
+  <main>
+    <section class="note">
+      <h2 id="levelName"></h2>
+      <p id="idea"></p>
+      <p id="task"></p>
+      <ul id="goals"></ul>
+      <details id="hint"><summary>Hint</summary><p id="hintText"></p></details>
+      <div id="win" role="status" hidden>
+        <h3 id="winTitle">Solved!</h3>
+        <p id="why"></p>
+        <button id="next">Next level</button>
+      </div>
+    </section>
+    <section class="bench">
+      <svg id="board" role="img" aria-label="The breadboard">
+        <g id="base"></g>
+        <g id="parts"></g>
+        <g id="preview"></g>
+      </svg>
+      <p id="status" role="status"></p>
+    </section>
+    <section class="parts">
+      <div id="tray" role="group" aria-label="Parts tray"></div>
+      <div class="tools">
+        <button id="turn">Turn round</button>
+        <button id="remove">Remove</button>
+        <button id="restart">Start again</button>
+      </div>
+      <p class="help">Pick a part, then tap two holes. Tap a part on the board to pick it out, or a switch to flip it. Holes in the same outlined strip are joined.</p>
+    </section>
+  </main>
+  <footer id="version"></footer>
+  <script src="js/board.js?v=1"></script>
+  <script src="js/circuit.js?v=1"></script>
+  <script src="js/levels.js?v=1"></script>
+  <script src="js/game.js?v=1"></script>
+  <script src="js/draw.js?v=1"></script>
+  <script src="js/main.js?v=1"></script>
+</body>
+</html>

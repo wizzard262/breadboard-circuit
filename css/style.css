@@ -1,0 +1,173 @@
+/* A cutting mat, a cream breadboard and a paper note */
+:root {
+  --mat: #123c37;
+  --mat-line: #1b4d47;
+  --paper: #fbf7ea;
+  --ink: #20302d;
+  --quiet: #566662;
+  --good: #1c7a43;
+  --bad: #b3261e;
+  --pick: #ffd23f;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 16px/1.45 "Trebuchet MS", "Segoe UI", sans-serif;
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--mat-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 16px 0;
+  color: var(--paper);
+}
+h1 { margin: 0; font-size: 24px; }
+
+/* Buttons */
+button {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid #b9c2bb;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+
+#levels { display: flex; flex-wrap: wrap; gap: 6px; }
+#levels button {
+  width: 36px; height: 36px; padding: 0;
+  color: var(--paper); background: transparent; border-color: #5f8a82;
+}
+#levels button:hover { border-color: var(--paper); }
+#levels .solved { background: #2b7f54; border-color: #2b7f54; }
+#levels [aria-current] { color: var(--ink); background: var(--pick); border-color: var(--pick); }
+
+/* Layout: note and parts on the left, board on the right */
+main {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-areas: "note bench" "parts bench";
+  grid-template-rows: auto 1fr;
+  gap: 16px 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 16px;
+}
+.note, .parts { background: var(--paper); border-radius: 10px; padding: 16px; }
+.note { grid-area: note; }
+.bench { grid-area: bench; }
+.parts { grid-area: parts; align-self: start; }
+
+h2 { margin: 0 0 6px; font-size: 22px; }
+h3 { margin: 0; font-size: 18px; color: var(--good); }
+p { margin: 0 0 8px; }
+#task { font-weight: bold; }
+
+#goals { list-style: none; margin: 0 0 8px; padding: 0; }
+#goals li { padding-left: 28px; position: relative; }
+#goals li::before {
+  content: ""; position: absolute; left: 0; top: 3px;
+  width: 16px; height: 16px; border: 2px solid #8a9792; border-radius: 4px;
+}
+#goals .met { color: var(--good); }
+#goals .met::before { content: "✓"; color: #fff; background: var(--good); border-color: var(--good); font-size: 13px; line-height: 16px; text-align: center; }
+
+summary { cursor: pointer; color: var(--quiet); }
+#win { margin-top: 10px; padding: 12px; background: #dff2dc; border-radius: 8px; }
+#next { color: #fff; background: var(--good); border-color: var(--good); font-weight: bold; }
+
+#tray { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#tray button { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 6px 10px; text-align: left; }
+#tray svg { grid-column: 1 / -1; width: 100%; height: 38px; }
+#tray [aria-pressed="true"] { border-color: var(--ink); background: var(--pick); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.tools button { padding: 6px 10px; font-size: 15px; }
+.help { margin: 0; color: var(--quiet); font-size: 14px; }
+
+/* The board */
+#board {
+  display: block; width: 100%; max-height: calc(100vh - 130px);
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+}
+#status { margin: 8px 0 0; min-height: 26px; color: var(--paper); text-align: center; font-size: 17px; }
+#status.good { color: #9be8a8; }
+#status.bad { color: #ffb3a8; }
+
+.board { fill: #f3eedd; stroke: #cfc7ae; stroke-width: 2; }
+.gap { fill: #dfd8c2; }
+.strip { fill: #e9e2cb; }
+.rail-plus { fill: #f6cfc8; }
+.rail-minus { fill: #cbdcf2; }
+.strip.on { fill: var(--pick); }
+.hole { fill: #3d423f; }
+svg text { font-family: inherit; text-anchor: middle; pointer-events: none; }
+.label { font-size: 12px; fill: #777057; }
+
+.leg { stroke: #8d9696; stroke-width: 4; fill: none; stroke-linecap: round; }
+.wire-edge { stroke: #1e2523; stroke-width: 10; fill: none; stroke-linecap: round; opacity: 0.35; }
+.wire { stroke-width: 7; fill: none; stroke-linecap: round; }
+.lead { stroke-width: 7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.plus-lead { stroke: #d6382c; }
+.minus-lead { stroke: #3f7fc4; }
+.plug { fill: #2b2f33; stroke: #fff; stroke-width: 1.5; }
+.resistor { fill: #dcb98a; stroke: #8f6f42; stroke-width: 1.5; }
+.led { stroke: #20302d; stroke-width: 2; fill-opacity: 0.55; }
+.led.lit { fill-opacity: 1; }
+.glow { opacity: 0.35; pointer-events: none; }
+.led-arrow { fill: #fff; pointer-events: none; }
+.plus { font-size: 20px; font-weight: bold; fill: var(--bad); }
+.switch { fill: #45504d; }
+.slot { fill: #1d2422; }
+.slot.on { fill: #35b56a; }
+.knob { fill: #fff; }
+.cell { fill: #2b2f33; }
+.cell-plus { fill: #c9812b; }
+.terminal { fill: #b8bcbc; }
+.cell-text { fill: #fff; font-size: 18px; font-weight: bold; }
+/* Centred on its point, so it stays inside the battery when that is turned round */
+.part .cell-text, #tray .cell-text { dominant-baseline: central; }
+.cell-text.small { font-size: 15px; }
+.cell-text.big { font-size: 26px; }
+/* Tags have a pale edge so they read over holes and wires */
+.tag { font-size: 14px; font-weight: bold; fill: #20302d; stroke: #f3eedd; stroke-width: 4; paint-order: stroke; }
+.tag.bad { fill: var(--bad); }
+.part.selected { filter: drop-shadow(0 0 3px #000) drop-shadow(0 0 5px var(--pick)); }
+.preview { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 8 7; stroke-linecap: round; }
+.preview-hole { fill: none; stroke: var(--ink); stroke-width: 4; }
+
+.flow {
+  fill: none; stroke: #fff6b8; stroke-width: 4.5; stroke-linecap: round;
+  stroke-dasharray: 0.1 14; pointer-events: none;
+  animation: flow linear infinite;
+}
+@keyframes flow { from { stroke-dashoffset: 14.1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+
+footer { padding: 0 16px 10px; text-align: right; color: #8fb3ac; font-size: 13px; }
+
+/* Phones: note, board, then parts */
+@media (max-width: 820px) {
+  main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "note" "bench" "parts"; grid-template-rows: none; gap: 12px; padding: 12px 8px; }
+  #tray { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  #levels button { width: 31px; height: 34px; }
+  #levels { gap: 4px; }
+}
