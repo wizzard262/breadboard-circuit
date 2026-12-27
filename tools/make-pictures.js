@@ -44,6 +44,12 @@ async function openBuilt(browser, viewport, scale, index) {
   return page;
 }
 
+// A strip can light up again when the page changes size under the pointer, so put it out just before the picture
+async function takePicture(page, options) {
+  await page.evaluate(() => document.querySelectorAll(".strip.on").forEach((strip) => strip.classList.remove("on")));
+  return page.screenshot(options);
+}
+
 // The finished level 10 with the title beside it
 async function makeWidePicture(browser, width, height, scale, titleSize, boardRight) {
   const page = await openBuilt(browser, { width: 1200, height: 800 }, scale, 9);
@@ -98,7 +104,7 @@ async function makeIcons(browser) {
 
 async function makeBanner(browser) {
   const page = await makeWidePicture(browser, 1200, 450, 2, 84, "2%");
-  const png = (await page.screenshot()).toString("base64");
+  const png = (await takePicture(page)).toString("base64");
   for (const [width, name] of [[2400, "breadboard_circuit_banner.webp"], [1440, "breadboard_circuit_banner_1440.webp"]]) {
     // The browser turns the picture into webp
     const webp = await page.evaluate(async ([data, w]) => {
@@ -117,13 +123,13 @@ async function makeBanner(browser) {
 
 async function makeFeature(browser) {
   const page = await makeWidePicture(browser, 1024, 500, 1, 66, "-12%");
-  await page.screenshot({ path: path.join(ROOT, "store", "feature-graphic.png") });
+  await takePicture(page, { path: path.join(ROOT, "store", "feature-graphic.png") });
 }
 
 // Google Play's phone screenshots, 1080 x 1920
 async function makePhoneShot(browser, number, index) {
   const page = await openBuilt(browser, { width: 432, height: 768 }, 2.5, index);
-  await page.screenshot({ path: path.join(ROOT, "store", "phone-" + number + ".png") });
+  await takePicture(page, { path: path.join(ROOT, "store", "phone-" + number + ".png") });
 }
 
 (async () => {

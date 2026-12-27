@@ -30,7 +30,7 @@ How far each form in Play Console has got (2026-12-26):
 | Government app | No | Saved |
 | Financial features | None | Saved |
 | Health | None | Saved |
-| Store listing words and pictures | this file | Saved; pictures not labelled as AI (Steve, 2026-12-26: no AI image maker was used) |
+| Store listing words and pictures | this file | Saved, updated for seven parts 2026-12-27; pictures not labelled as AI (Steve, 2026-12-26: no AI image maker was used) |
 | Category | Game, Puzzle | Saved |
 | Contact details | westkirbysealake@gmail.com, https://www.harriercarrier.com | Saved |
 | Content rating | Game; no violence, sex, bad language, drugs, gambling, chat, sharing or purchases | Saved: rated for everyone (PEGI 3, ESRB Everyone) |
@@ -53,7 +53,7 @@ Build ten small circuits on a breadboard, one simple physics idea at a time.
 
 ## Full description
 
-Plug in wires, LEDs, resistors, switches, batteries, a diode and a capacitor, and watch the current flow.
+Seven parts to plug in: wires, LEDs, resistors, switches, batteries, a diode and a capacitor. Then watch the current flow.
 
 Breadboard Circuit is a small puzzle game about electricity. Each of its ten levels teaches one idea: closing a loop, Ohm's law, series and parallel, switches, one-way diodes and capacitors that store electricity.
 
