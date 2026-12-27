@@ -7,8 +7,11 @@
   // Every number to tune
   const WIRE_OHMS = 0.01;
   const BATTERY_OHMS = 0.5;
-  const LED_VOLTS = 2;
-  const LED_OHMS = 50;
+  // Parts that let current through one way only: the volts they use up, and their resistance
+  const ONE_WAY = {
+    led: { volts: 2, ohms: 50 },
+    diode: { volts: 0.7, ohms: 1 }
+  };
   const LED_LIT_AMPS = 0.003;
   const LED_BURNT_AMPS = 0.03;
   const SHORT_AMPS = 0.5;
@@ -16,8 +19,8 @@
   const LEAK = 1e-9;
 
   // What a part does in the sums: its resistance, and the volts it pushes back with.
-  // Returns null when no current can pass.
-  function modelOf(part, ledIsOn) {
+  // Returns null when no current can pass. `seconds` is the time step, for capacitors.
+  function modelOf(part, isOn, seconds) {
     if (part.type === "wire") {
       return { ohms: WIRE_OHMS, volts: 0 };
     }
@@ -30,8 +33,22 @@
     if (part.type === "battery") {
       return { ohms: BATTERY_OHMS, volts: part.value };
     }
-    // An LED lets nothing through until it has its 2 volts, the right way round
-    return ledIsOn ? { ohms: LED_OHMS, volts: LED_VOLTS } : null;
+    if (part.type === "capacitor") {
+      return capacitorModel(part, seconds);
+    }
+    // An LED or diode lets nothing through until it has its volts, the right way round
+    return isOn ? ONE_WAY[part.type] : null;
+  }
+
+  // Over a short time a capacitor acts like a small battery at the volts it has stored.
+  // Left alone (no time step) it is full, and lets nothing more through.
+  function capacitorModel(part, seconds) {
+    if (!seconds) {
+      return null;
+    }
+    // Its size is in microfarads
+    const farads = part.value / 1e6;
+    return { ohms: seconds / farads, volts: part.charge || 0 };
   }
 
   // Solve a set of simultaneous equations (Gaussian elimination)
@@ -68,8 +85,8 @@
     return result;
   }
 
-  // The volts on every strip, for one guess at which LEDs are on
-  function voltsFor(parts, ledsOn) {
+  // The volts on every strip, for one guess at which LEDs and diodes are on
+  function voltsFor(parts, partsOn, seconds) {
     // The minus rail is 0 volts; every other strip in use is one unknown
     const strips = [];
     parts.forEach((part) => {
@@ -84,7 +101,7 @@
     const answers = strips.map(() => 0);
 
     parts.forEach((part) => {
-      const model = modelOf(part, ledsOn[part.id]);
+      const model = modelOf(part, partsOn[part.id], seconds);
       if (!model) {
         return;
       }
@@ -121,8 +138,8 @@
     return volts[Board.stripOf(part.from)] - volts[Board.stripOf(part.to)];
   }
 
-  function currentThrough(part, volts, ledIsOn) {
-    const model = modelOf(part, ledIsOn);
+  function currentThrough(part, volts, isOn, seconds) {
+    const model = modelOf(part, isOn, seconds);
     const sameStrip = Board.stripOf(part.from) === Board.stripOf(part.to);
     // A battery with both legs in one strip is shorted by the board
     if (sameStrip && part.type === "battery") {
@@ -134,29 +151,31 @@
     return (voltsAcross(part, volts) - model.volts) / model.ohms;
   }
 
-  // Is the guess right? LEDs guessed on must carry current; LEDs guessed off must lack the volts
-  function guessFits(leds, ledsOn, volts) {
-    return leds.every((led) => {
-      if (ledsOn[led.id]) {
-        return currentThrough(led, volts, true) >= -1e-9;
+  // Is the guess right? Parts guessed on must carry current; parts guessed off must lack the volts
+  function guessFits(oneWayParts, partsOn, volts) {
+    return oneWayParts.every((part) => {
+      if (partsOn[part.id]) {
+        return currentThrough(part, volts, true) >= -1e-9;
       }
-      return voltsAcross(led, volts) <= LED_VOLTS + 1e-6;
+      return voltsAcross(part, volts) <= ONE_WAY[part.type].volts + 1e-6;
     });
   }
 
   // Solve the whole circuit. Returns the current (amps) and volts across each part, by its id,
   // and which LEDs are lit or burnt, and whether a battery is shorted.
-  function solve(parts) {
+  // With `seconds`, capacitors fill or empty over that time; without it, they have finished.
+  function solve(parts, seconds) {
     const leds = parts.filter((part) => part.type === "led");
-    const guesses = 2 ** leds.length;
-    let ledsOn = {};
+    const oneWayParts = parts.filter((part) => Boolean(ONE_WAY[part.type]));
+    const guesses = 2 ** oneWayParts.length;
+    let partsOn = {};
     let volts = {};
-    // Try every mix of LEDs on and off until one fits
+    // Try every mix of LEDs and diodes on and off until one fits
     for (let guess = 0; guess < guesses; guess += 1) {
-      ledsOn = {};
-      leds.forEach((led, index) => { ledsOn[led.id] = Math.floor(guess / 2 ** index) % 2 === 1; });
-      volts = voltsFor(parts, ledsOn);
-      if (guessFits(leds, ledsOn, volts)) {
+      partsOn = {};
+      oneWayParts.forEach((part, index) => { partsOn[part.id] = Math.floor(guess / 2 ** index) % 2 === 1; });
+      volts = voltsFor(parts, partsOn, seconds);
+      if (guessFits(oneWayParts, partsOn, volts)) {
         break;
       }
     }
@@ -164,7 +183,7 @@
     const amps = {};
     const across = {};
     parts.forEach((part) => {
-      amps[part.id] = currentThrough(part, volts, ledsOn[part.id]);
+      amps[part.id] = currentThrough(part, volts, partsOn[part.id], seconds);
       across[part.id] = voltsAcross(part, volts);
     });
     const batteries = parts.filter((part) => part.type === "battery");

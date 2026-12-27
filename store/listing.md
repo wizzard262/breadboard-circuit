@@ -53,9 +53,9 @@ Build ten small circuits on a breadboard, one simple physics idea at a time.
 
 ## Full description
 
-Plug in wires, LEDs, resistors, switches and batteries, and watch the current flow.
+Plug in wires, LEDs, resistors, switches, batteries, a diode and a capacitor, and watch the current flow.
 
-Breadboard Circuit is a small puzzle game about electricity. Each of its ten levels teaches one idea: closing a loop, which way round an LED goes, Ohm's law, series and parallel, and switches.
+Breadboard Circuit is a small puzzle game about electricity. Each of its ten levels teaches one idea: closing a loop, Ohm's law, series and parallel, switches, one-way diodes and capacitors that store electricity.
 
 • The electricity is worked out for real, so any circuit that works is a right answer
 • See the current move, and see what went wrong: a short circuit, a backwards LED, a burnt one

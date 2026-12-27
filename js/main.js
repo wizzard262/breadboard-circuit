@@ -2,9 +2,18 @@
 (function () {
   "use strict";
 
-  const VERSION = 3;
-  const SAVE_KEY = "breadboardCircuit.solved";
-  const NAMES = { wire: "Wire", led: "LED", resistor: "Resistor", switch: "Switch", battery: "Battery" };
+  const VERSION = 4;
+  const SAVE_KEY = "breadboardCircuit.solvedLevels";
+  // Up to v3 the ticks were level numbers. These are the ids of those ten levels, in their old order;
+  // the two empty ones made way for the diode and the capacitor.
+  const OLD_SAVE_KEY = "breadboardCircuit.solved";
+  const OLD_LEVELS = ["loop", "", "push", "ohms", "switch", "series", "parallel", "", "batteries", "master"];
+  // How often a capacitor's level moves on, in seconds
+  const TICK = 0.1;
+  const NAMES = {
+    wire: "Wire", led: "LED", resistor: "Resistor", switch: "Switch", battery: "Battery",
+    diode: "Diode", capacitor: "Capacitor"
+  };
   const byId = (id) => document.getElementById(id);
 
   const svg = byId("board");
@@ -25,29 +34,55 @@
   // The win card was put away, to go on playing with a solved circuit
   let winClosed = false;
   let solvedLevels = loadSolved();
+  // The words under the board that a tick must not wipe, and what the last tick drew
+  let shownMessage = "";
+  let lastLook = "";
 
   // ---- Saving which levels are solved ----
 
   function loadSolved() {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      return Array.isArray(saved) ? saved : [];
+      return Array.isArray(saved) ? saved : loadOldSolved();
     } catch (error) {
       // Storage can be blocked; the game still plays
       return [];
     }
   }
 
+  // Ticks saved by v3 or earlier, for the levels that are still here
+  function loadOldSolved() {
+    const numbers = JSON.parse(localStorage.getItem(OLD_SAVE_KEY));
+    if (!Array.isArray(numbers)) {
+      return [];
+    }
+    return numbers.map((number) => OLD_LEVELS[number]).filter(Boolean);
+  }
+
+  function isLevelSolved(index) {
+    return solvedLevels.includes(LEVELS[index].id);
+  }
+
   function markSolved() {
-    if (solvedLevels.includes(levelIndex)) {
+    if (isLevelSolved(levelIndex)) {
       return;
     }
-    solvedLevels.push(levelIndex);
+    solvedLevels.push(state.level.id);
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(solvedLevels));
     } catch (error) {
       // Not saved: only the ticks are lost
     }
+    // Only the solve that finishes the set gets here with all ten, so the star shows once
+    if (LEVELS.every((_, index) => isLevelSolved(index))) {
+      showStar();
+    }
+  }
+
+  // The big gold star for finishing every level
+  function showStar() {
+    byId("star").hidden = false;
+    byId("closeStar").focus();
   }
 
   // ---- Levels ----
@@ -84,7 +119,7 @@
   }
 
   function firstUnsolved() {
-    const index = LEVELS.findIndex((_, i) => !solvedLevels.includes(i));
+    const index = LEVELS.findIndex((_, i) => !isLevelSolved(i));
     return index < 0 ? 0 : index;
   }
 
@@ -96,14 +131,45 @@
     if (verdict.solved) {
       markSolved();
     }
-    Draw.drawParts(partsLayer, state, result, selectedId);
-    Draw.drawPreview(previewLayer, firstHole, null);
+    shownMessage = message;
+    drawCircuit(result);
+    drawPreview(null);
     renderGoals(verdict);
     renderTray();
     renderLevelButtons();
     renderPartButtons();
     renderStatus(message);
     renderWin(verdict.solved);
+  }
+
+  // The parts, and the red ✕ by the one picked out
+  function drawCircuit(result) {
+    Draw.drawParts(partsLayer, state, result, selectedId);
+    const picked = selectedId ? Game.findPart(state, selectedId) : null;
+    if (picked && !picked.fixed) {
+      Draw.drawRemoveBadge(partsLayer, picked);
+    }
+  }
+
+  // The first leg, with a cross on every hole too close for the second
+  function drawPreview(point) {
+    const tooClose = firstHole ? Game.holesTooClose(itemInHand(), firstHole) : [];
+    Draw.drawPreview(previewLayer, firstHole, point, tooClose);
+  }
+
+  // Capacitors fill and empty as time passes: redraw only when it would look different
+  function passTime() {
+    Game.tick(state, TICK);
+    const result = Game.solveNow(state);
+    const currents = Object.values(result.amps).map((amps) => (amps * 1000).toFixed(1));
+    const charges = state.parts.map((part) => part.charge.toFixed(1));
+    const look = currents.concat(charges).join();
+    if (look === lastLook) {
+      return;
+    }
+    lastLook = look;
+    drawCircuit(result);
+    renderStatus(shownMessage);
   }
 
   function renderGoals(verdict) {
@@ -146,7 +212,7 @@
   function renderLevelButtons() {
     const buttons = LEVELS.map((level, index) => {
       const button = document.createElement("button");
-      const isSolved = solvedLevels.includes(index);
+      const isSolved = isLevelSolved(index);
       button.textContent = index + 1;
       button.title = level.name;
       button.className = isSolved ? "solved" : "";
@@ -164,7 +230,7 @@
   function renderPartButtons() {
     const part = selectedId ? Game.findPart(state, selectedId) : null;
     const isLoose = Boolean(part) && !part.fixed;
-    const hasDirection = isLoose && (part.type === "led" || part.type === "battery");
+    const hasDirection = isLoose && Game.hasDirection(part);
     byId("remove").disabled = !isLoose;
     byId("turn").disabled = !hasDirection;
   }
@@ -187,12 +253,10 @@
   }
 
   function placingHelp() {
-    const item = held || wireItem();
-    const hasDirection = item.type === "led" || item.type === "battery";
     if (firstHole) {
       return "Now tap the hole for the other leg.";
     }
-    return hasDirection ? "Tap a hole for its + leg." : "Tap a hole for its first leg.";
+    return Game.hasDirection(itemInHand()) ? "Tap a hole for its + leg." : "Tap a hole for its first leg.";
   }
 
   function renderWin(isSolved) {
@@ -203,14 +267,17 @@
     byId("win").hidden = !isSolved || winClosed;
     const isLast = levelIndex === LEVELS.length - 1;
     byId("next").hidden = isLast;
-    const allDone = solvedLevels.length === LEVELS.length;
-    byId("winTitle").textContent = allDone ? "Solved! That's all ten." : "Solved!";
   }
 
   // ---- Placing parts ----
 
   function wireItem() {
     return state.level.tray.find((item) => item.type === "wire");
+  }
+
+  // With nothing in hand, two holes make a wire
+  function itemInHand() {
+    return held || wireItem();
   }
 
   function pickUp(item) {
@@ -222,8 +289,7 @@
   }
 
   function useHole(hole) {
-    // With nothing in hand, two holes make a wire
-    const item = held || wireItem();
+    const item = itemInHand();
     if (!firstHole) {
       const problem = Game.whyNotHole(state, item, hole);
       const noneLeft = Game.remaining(state, item) < 1;
@@ -242,6 +308,12 @@
       render();
       return;
     }
+    // A wire begun by accident doesn't get in the way of picking a part out
+    const partInHole = Game.partAt(state, hole);
+    if (!held && partInHole) {
+      usePart(partInHole.id);
+      return;
+    }
     const problem = Game.place(state, item, firstHole, hole);
     if (!problem) {
       dropEverything();
@@ -256,7 +328,15 @@
     if (part.type === "switch") {
       Game.flip(state, id);
     }
-    render(part.fixed ? "That one is glued down." : "");
+    render(pickedMessage(part));
+  }
+
+  function pickedMessage(part) {
+    if (part.fixed) {
+      return "That one is glued down.";
+    }
+    // A switch was flipped, so say what the circuit does now
+    return part.type === "switch" ? "" : "Tap the red ✕ to take it out.";
   }
 
   // ---- Pointer ----
@@ -284,11 +364,15 @@
 
   svg.addEventListener("pointerdown", (event) => {
     const isPlacing = Boolean(held || firstHole);
-    const partElement = event.target.closest("[data-part]");
     pressedHole = null;
-    // A part under the pointer wins, unless you're busy placing one
-    if (partElement && !isPlacing) {
-      usePart(partElement.dataset.part);
+    if (event.target.closest("[data-remove]")) {
+      removeSelected();
+      return;
+    }
+    // A part near the pointer wins, unless you're busy placing one
+    const nearParts = isPlacing ? [] : Pick.partsNear(state.parts, pointOf(event));
+    if (nearParts.length > 0) {
+      usePart(Pick.choose(nearParts, selectedId).id);
       return;
     }
     // A finger hides the hole under it, so it chooses first and lets go to plug in
@@ -322,7 +406,7 @@
     const point = pointOf(event);
     Draw.highlightStrip(svg, holeNear(point));
     if (firstHole) {
-      Draw.drawPreview(previewLayer, firstHole, point);
+      drawPreview(point);
     }
   });
 
@@ -348,7 +432,7 @@
     const point = pointOf(event);
     const hole = holeNear(point);
     Draw.highlightStrip(svg, hole);
-    Draw.drawPreview(previewLayer, firstHole, point);
+    drawPreview(point);
     if (hole) {
       Draw.drawAim(previewLayer, hole);
     }
@@ -421,6 +505,7 @@
     winClosed = true;
     render();
   });
+  byId("closeStar").addEventListener("click", () => { byId("star").hidden = true; });
   byId("restart").addEventListener("click", () => openLevel(levelIndex));
   byId("next").addEventListener("click", () => {
     openLevel(levelIndex + 1);
@@ -429,6 +514,7 @@
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      byId("star").hidden = true;
       dropEverything();
       render();
     }
@@ -443,4 +529,5 @@
   byId("version").textContent = "v" + VERSION;
   Draw.drawBoard(svg, byId("base"));
   openLevel(firstUnsolved());
+  window.setInterval(passTime, TICK * 1000);
 })();

@@ -99,8 +99,20 @@
     add(group, "text", { x: 0, y: 0, class: className, transform: "translate(" + x + " " + y + ") rotate(" + -angle + ")" }, text);
   }
 
+  // How far along each part's dots have got, so a redraw carries on from there
+  const flows = {};
+
+  // The share of one step (0 to 1) this part's dots have moved, at their new speed from now on
+  function flowPhase(key, seconds) {
+    const now = performance.now() / 1000;
+    const old = flows[key];
+    const phase = old ? (old.phase + (now - old.time) / old.seconds) % 1 : 0;
+    flows[key] = { phase: phase, seconds: seconds, time: now };
+    return phase;
+  }
+
   // Dots that move along a path, the way the current goes
-  function addFlow(parent, path, amps) {
+  function addFlow(parent, path, amps, key) {
     const milliamps = Math.abs(amps) * 1000;
     if (milliamps < 0.1) {
       return;
@@ -108,14 +120,13 @@
     // More current, faster dots (within what the eye can follow)
     const seconds = Math.min(2.4, Math.max(0.25, 8 / milliamps));
     const direction = amps > 0 ? "normal" : "reverse";
-    add(parent, "path", {
-      d: path, class: "flow", style: "animation-duration:" + seconds + "s;animation-direction:" + direction
-    });
+    const delay = -flowPhase(key, seconds) * seconds;
+    const style = "animation-duration:" + seconds + "s;animation-delay:" + delay + "s;animation-direction:" + direction;
+    add(parent, "path", { d: path, class: "flow", style: style });
   }
 
-  // A wire bows a little to one side, so it doesn't hide the holes under it
   function wirePath(length) {
-    const bow = Math.min(18, length / 5);
+    const bow = Board.wireBow(length);
     return "M0 0 Q" + length / 2 + " " + -bow + " " + length + " 0";
   }
 
@@ -123,17 +134,17 @@
     const path = wirePath(shape.length);
     add(shape.group, "path", { d: path, class: "wire-edge" });
     add(shape.group, "path", { d: path, class: "wire", stroke: WIRE_COLOURS[look.index % WIRE_COLOURS.length] });
-    addFlow(shape.group, path, look.amps);
+    addFlow(shape.group, path, look.amps, part.id);
   }
 
-  function drawLegs(shape, look) {
+  function drawLegs(shape, part, look) {
     const path = "M0 0 H" + shape.length;
     add(shape.group, "path", { d: path, class: "leg" });
-    addFlow(shape.group, path, look.amps);
+    addFlow(shape.group, path, look.amps, part.id);
   }
 
   function drawResistor(shape, part, look) {
-    drawLegs(shape, look);
+    drawLegs(shape, part, look);
     const middle = shape.length / 2;
     add(shape.group, "rect", { x: middle - 28, y: -10, width: 56, height: 20, rx: 9, class: "resistor" });
     BANDS[part.value].forEach((colour, index) => {
@@ -143,7 +154,7 @@
   }
 
   function drawLed(shape, part, look) {
-    drawLegs(shape, look);
+    drawLegs(shape, part, look);
     const middle = shape.length / 2;
     const colour = look.burnt ? "#3a3330" : LED_COLOURS[look.index % LED_COLOURS.length];
     if (look.lit) {
@@ -163,7 +174,7 @@
   }
 
   function drawSwitch(shape, part, look) {
-    drawLegs(shape, look);
+    drawLegs(shape, part, look);
     const middle = shape.length / 2;
     add(shape.group, "rect", { x: middle - 26, y: -15, width: 52, height: 30, rx: 6, class: "switch" });
     add(shape.group, "rect", { x: middle - 19, y: -8, width: 38, height: 16, rx: 8, class: part.closed ? "slot on" : "slot" });
@@ -172,7 +183,7 @@
   }
 
   function drawBattery(shape, part, look) {
-    drawLegs(shape, look);
+    drawLegs(shape, part, look);
     const middle = shape.length / 2;
     add(shape.group, "rect", { x: middle - 30, y: -14, width: 60, height: 28, rx: 5, class: "cell" });
     add(shape.group, "rect", { x: middle - 30, y: -14, width: 18, height: 28, rx: 5, class: "cell-plus" });
@@ -180,8 +191,30 @@
     addUprightText(shape.group, middle + 8, 0, shape.angle, part.value + "V", "cell-text small");
   }
 
+  // A black body with an arrow, and a silver band at the − end
+  function drawDiode(shape, part, look) {
+    drawLegs(shape, part, look);
+    const middle = shape.length / 2;
+    add(shape.group, "rect", { x: middle - 22, y: -11, width: 44, height: 22, rx: 4, class: "diode" });
+    add(shape.group, "rect", { x: middle + 11, y: -11, width: 6, height: 22, class: "diode-band" });
+    add(shape.group, "path", { d: "M" + (middle - 11) + " -7 L" + (middle + 5) + " 0 L" + (middle - 11) + " 7 Z", class: "led-arrow" });
+    addUprightText(shape.group, 12, -13, shape.angle, "+", "plus");
+  }
+
+  // A blue drum with a bar that shows how full it is
+  function drawCapacitor(shape, part, look) {
+    drawLegs(shape, part, look);
+    const middle = shape.length / 2;
+    const full = Math.min(1, Math.abs(look.charge) / look.supplyVolts);
+    add(shape.group, "rect", { x: middle - 28, y: -15, width: 56, height: 30, rx: 7, class: "capacitor" });
+    add(shape.group, "rect", { x: middle - 20, y: -6, width: 40, height: 12, rx: 3, class: "charge-slot" });
+    add(shape.group, "rect", { x: middle - 20, y: -6, width: 40 * full, height: 12, rx: 3, class: "charge" });
+    addUprightText(shape.group, middle, -24, shape.angle, part.value + " µF", "tag");
+  }
+
   const DRAWERS = {
-    wire: drawWire, resistor: drawResistor, led: drawLed, switch: drawSwitch, battery: drawBattery
+    wire: drawWire, resistor: drawResistor, led: drawLed, switch: drawSwitch, battery: drawBattery,
+    diode: drawDiode, capacitor: drawCapacitor
   };
 
   // The main battery at the side, with its leads to the two rails
@@ -192,8 +225,8 @@
     add(layer, "path", { d: minusLead, class: "lead minus-lead" });
     // Current leaves at + and comes back at −
     const amps = -result.amps.supply;
-    addFlow(layer, plusLead, amps);
-    addFlow(layer, minusLead, -amps);
+    addFlow(layer, plusLead, amps, "plus lead");
+    addFlow(layer, minusLead, -amps, "minus lead");
     add(layer, "rect", { x: 36, y: 216, width: 24, height: 12, rx: 3, class: "terminal" });
     add(layer, "rect", { x: 14, y: 226, width: 68, height: 164, rx: 9, class: "cell" });
     add(layer, "rect", { x: 14, y: 226, width: 68, height: 48, rx: 9, class: "cell-plus" });
@@ -223,11 +256,10 @@
         index: index,
         amps: result.amps[part.id],
         lit: result.lit.includes(part.id),
-        burnt: result.burnt.includes(part.id)
+        burnt: result.burnt.includes(part.id),
+        charge: part.charge,
+        supplyVolts: state.level.volts
       };
-      // An invisible wide band underneath, so a thin wire is easy to tap
-      const reach = part.type === "wire" ? wirePath(shape.length) : "M0 0 H" + shape.length;
-      add(shape.group, "path", { d: reach, class: "touch-band" });
       DRAWERS[part.type](shape, part, look);
       // The plugged-in ends
       add(shape.group, "circle", { cx: 0, cy: 0, r: 5, class: "plug" });
@@ -235,12 +267,40 @@
     });
   }
 
-  // The dashed line from the first leg to the pointer
-  function drawPreview(layer, from, point) {
+  // A red ✕ beside the part picked out: tap it to take the part off the board
+  function drawRemoveBadge(layer, part) {
+    const from = Board.positionOf(part.from);
+    const to = Board.positionOf(part.to);
+    const length = Board.distanceBetween(part.from, part.to);
+    // To one side of the middle; the part's words are on the other side
+    const away = 42;
+    const x = (from.x + to.x) / 2 - (to.y - from.y) / length * away;
+    const y = (from.y + to.y) / 2 + (to.x - from.x) / length * away;
+    // Keep it all on the drawing
+    const edge = 26;
+    const safeX = Math.max(edge, Math.min(WIDTH - edge, x));
+    const safeY = Math.max(edge, Math.min(HEIGHT - edge, y));
+    const group = add(layer, "g", { transform: "translate(" + safeX + " " + safeY + ")", class: "badge", "data-remove": part.id });
+    add(group, "circle", { r: 26, class: "badge-reach" });
+    add(group, "circle", { r: 17, class: "badge-disc" });
+    add(group, "path", { d: "M-6 -6 L6 6 M6 -6 L-6 6", class: "badge-cross" });
+  }
+
+  // A small red cross on a hole that can't be used
+  function drawCross(layer, hole) {
+    const at = Board.positionOf(hole);
+    const arm = 7;
+    const path = "M" + (at.x - arm) + " " + (at.y - arm) + " l14 14 m0 -14 l-14 14";
+    add(layer, "path", { d: path, class: "too-close" });
+  }
+
+  // The first leg, the holes too close to it, and the dashed line to the pointer
+  function drawPreview(layer, from, point, tooClose) {
     layer.replaceChildren();
     if (!from) {
       return;
     }
+    tooClose.forEach((hole) => drawCross(layer, hole));
     const start = Board.positionOf(from);
     add(layer, "circle", { cx: start.x, cy: start.y, r: 11, class: "preview-hole" });
     if (point) {
@@ -265,11 +325,11 @@
     svg.setAttribute("viewBox", "-8 -22 104 44");
     const group = add(svg, "g", {});
     const shape = { group: group, length: 88, angle: 0 };
-    const look = { index: 0, amps: 0, lit: false, burnt: false };
+    const look = { index: 0, amps: 0, lit: false, burnt: false, charge: 1, supplyVolts: 1 };
     DRAWERS[item.type](shape, { value: item.value, closed: false }, look);
     // The button has its own words
     group.querySelectorAll(".tag").forEach((tag) => tag.remove());
   }
 
-  root.Draw = { drawBoard, highlightStrip, drawParts, drawPreview, drawAim, aimLoupe, drawIcon };
+  root.Draw = { drawBoard, highlightStrip, drawParts, drawRemoveBadge, drawPreview, drawAim, aimLoupe, drawIcon };
 })(window);

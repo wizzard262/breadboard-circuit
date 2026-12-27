@@ -30,13 +30,17 @@ async function tapHole(page, hole) {
 
 async function buildLevel(page, index) {
   await page.locator("#levels button").nth(index).click();
+  await placeParts(page, index);
+}
+
+// Put in every part of the answer, then turn every switch on
+async function placeParts(page, index) {
   for (const [type, from, to, value] of SOLUTIONS[index]) {
     const trayIndex = LEVELS[index].tray.findIndex((item) => item.type === type && item.value === value);
     await page.locator("#tray button").nth(trayIndex).click();
     await tapHole(page, from);
     await tapHole(page, to);
   }
-  // Turn every switch on
   const switches = await page.locator("[data-part]:has(.switch)").count();
   for (let i = 0; i < switches; i += 1) {
     await page.locator("[data-part]:has(.switch)").nth(i).locator(".knob").click();
@@ -59,7 +63,8 @@ async function playLevels(browser, first, last) {
   for (let index = first; index <= last; index += 1) {
     await buildLevel(page, index);
     check(await page.locator("#win").isVisible(), "level " + (index + 1) + " solved by tapping");
-    if ([3, 8, 9].includes(index)) {
+    check(await page.locator("#star").isHidden(), "level " + (index + 1) + " shows no star yet");
+    if ([2, 7, 8, 9].includes(index)) {
       await page.screenshot({ path: shotPath("level-" + (index + 1)) });
     }
   }
@@ -67,6 +72,78 @@ async function playLevels(browser, first, last) {
   await page.reload();
   const ticks = await page.locator("#levels .solved").count();
   check(ticks === last - first + 1, ticks + " ticks after a reload");
+}
+
+// With nine levels ticked, the tenth brings the star, once only
+async function checkStar(browser, name, width, height) {
+  const page = await openGame(browser, width, height);
+  await page.evaluate(() => {
+    const ids = LEVELS.map((level) => level.id).filter((id) => id !== "loop");
+    localStorage.setItem("breadboardCircuit.solvedLevels", JSON.stringify(ids));
+  });
+  await page.reload();
+  const closeHelp = page.locator("#closeHelp");
+  if (await closeHelp.isVisible()) {
+    await closeHelp.click();
+  }
+  check(await page.locator("#star").isHidden(), name + " no star before the last level");
+  await placeParts(page, 0);
+  check(await page.locator("#star").isVisible(), name + " the star shows when all ten are done");
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: shotPath(name) });
+  const button = await page.locator("#closeStar").boundingBox();
+  check(button.y + button.height <= height, name + " the star's button is on the screen");
+  await page.locator("#closeStar").click();
+  // Solve it again, then open the page again: no star
+  await page.locator("#levels button").nth(0).evaluate((element) => element.click());
+  if (await closeHelp.isVisible()) {
+    await closeHelp.click();
+  }
+  await placeParts(page, 0);
+  check(await page.locator("#win").isVisible() && await page.locator("#star").isHidden(), name + " no star the second time");
+  await page.reload();
+  check(await page.locator("#star").isHidden(), name + " no star when the page opens again");
+}
+
+// Ticks from v3 (level numbers) carry over to the levels that are still here
+async function checkOldTicks(browser) {
+  const page = await openGame(browser, 1200, 800);
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("breadboardCircuit.solved", JSON.stringify([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
+  });
+  await page.reload();
+  check(await page.locator("#levels .solved").count() === 8, "all ten old ticks become eight");
+  const current = await page.locator("#levels [aria-current]").textContent();
+  check(current === "8", "the game opens at the new diode level");
+}
+
+// The crosses, the red X, an accidental wire, and the fading LED
+async function checkPlacing(browser) {
+  const page = await openGame(browser, 1200, 800);
+  await page.locator("#tray button").nth(1).click();
+  await tapHole(page, "c4");
+  check(await page.locator(".too-close").count() === 8, "eight crosses round the first leg");
+  await page.screenshot({ path: shotPath("crosses") });
+  await tapHole(page, "c7");
+  check(await page.locator(".too-close").count() === 0, "the crosses go when the part is in");
+  // Start a wire by accident, then tap the LED's leg
+  await tapHole(page, "h9");
+  check(await page.locator(".too-close").count() === 0, "no crosses for a wire");
+  await tapHole(page, "c7");
+  check(await page.locator(".badge").isVisible(), "an accidental wire doesn't stop a part being picked");
+  await page.screenshot({ path: shotPath("remove-badge") });
+  await page.locator(".badge").click();
+  check(await page.locator("[data-part]").count() === 0, "the red X takes the part out");
+  // The capacitor level, switched off after it has filled
+  await buildLevel(page, 8);
+  await page.waitForTimeout(500);
+  await page.locator("[data-part] .knob").click();
+  await page.waitForTimeout(1000);
+  check(await page.locator(".led.lit").count() === 1, "the LED still glows a second after switching off");
+  await page.screenshot({ path: shotPath("fading") });
+  await page.waitForTimeout(4000);
+  check(await page.locator(".led.lit").count() === 0, "then it goes dark");
 }
 
 // Drag a wire with nothing in hand, pick it out, remove it
@@ -159,12 +236,13 @@ async function fingerOnHole(page, hole) {
 
 (async () => {
   const browser = await chromium.launch({ headless: false, slowMo: 10 });
-  // Six windows at once, to finish sooner
+  // Many windows at once, to finish sooner
   await Promise.all([
-    playLevels(browser, 0, 4), playLevels(browser, 5, 9), checkDragging(browser),
-    checkPhone(browser, "phone", 412, 860, [0, 3, 9]),
-    checkPhone(browser, "small-phone", 360, 600, [3, 9]),
-    checkPhone(browser, "sideways", 860, 390, [9])
+    playLevels(browser, 0, 4), playLevels(browser, 5, 9), checkDragging(browser), checkPlacing(browser), checkOldTicks(browser),
+    checkStar(browser, "star", 1200, 800), checkStar(browser, "star-phone", 412, 860), checkStar(browser, "star-sideways", 860, 390),
+    checkPhone(browser, "phone", 412, 860, [0, 7, 8, 9]),
+    checkPhone(browser, "small-phone", 360, 600, [2, 8, 9]),
+    checkPhone(browser, "sideways", 860, 390, [7, 8, 9])
   ]);
   console.log("FINISHED, failures: " + failures);
   await new Promise((resolve) => browser.on("disconnected", resolve));

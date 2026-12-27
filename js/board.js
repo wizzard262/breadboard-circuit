@@ -57,6 +57,11 @@
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
+  // How far a wire bows to one side, so it doesn't hide the holes under it
+  function wireBow(length) {
+    return Math.min(18, length / 5);
+  }
+
   function allHoles() {
     const rows = ["+"].concat(TOP_ROWS, BOTTOM_ROWS, ["-"]);
     const holes = [];
@@ -70,7 +75,7 @@
 
   const Board = {
     COLUMNS, PITCH, TOP_ROWS, BOTTOM_ROWS,
-    isRail, stripOf, positionOf, distanceBetween, allHoles
+    isRail, stripOf, positionOf, distanceBetween, wireBow, allHoles
   };
   root.Board = Board;
   if (typeof module !== "undefined") {

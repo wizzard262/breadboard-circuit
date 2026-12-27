@@ -52,7 +52,7 @@ async function makeWidePicture(browser, width, height, scale, titleSize, boardRi
     const board = document.querySelector("#board");
     document.body.replaceChildren(board);
     const card = document.createElement("div");
-    card.innerHTML = "<h1>Breadboard<br>Circuit</h1><p>Ten circuits. Five parts.<br><b>Light them up.</b></p>";
+    card.innerHTML = "<h1>Breadboard<br>Circuit</h1><p>Ten circuits. Seven parts.<br><b>Light them up.</b></p>";
     document.body.append(card);
     // The board leans off the top and bottom on the right; the words sit on the left
     board.style.cssText = "position:fixed;right:" + right + ";top:50%;width:auto;height:128%;max-height:none;transform:translateY(-50%) rotate(-5deg)";
@@ -130,7 +130,7 @@ async function makePhoneShot(browser, number, index) {
   const browser = await chromium.launch({ headless: false, slowMo: 5 });
   await Promise.all([
     makeIcons(browser), makeBanner(browser), makeFeature(browser),
-    makePhoneShot(browser, 1, 9), makePhoneShot(browser, 2, 3), makePhoneShot(browser, 3, 6), makePhoneShot(browser, 4, 8)
+    makePhoneShot(browser, 1, 9), makePhoneShot(browser, 2, 2), makePhoneShot(browser, 3, 5), makePhoneShot(browser, 4, 8)
   ]);
   console.log("FINISHED");
   await new Promise((resolve) => browser.on("disconnected", resolve));
