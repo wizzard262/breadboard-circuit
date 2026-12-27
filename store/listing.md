@@ -43,7 +43,7 @@ Google also wants the privacy policy linked inside the app: it is on the idea ca
 
 ```
 <en-US>
-First version: ten circuits to build.
+Two new levels: a diode and a capacitor. A gold star for finishing all ten. Parts are easier to take out, and red crosses show holes that are too close.
 </en-US>
 ```
 
